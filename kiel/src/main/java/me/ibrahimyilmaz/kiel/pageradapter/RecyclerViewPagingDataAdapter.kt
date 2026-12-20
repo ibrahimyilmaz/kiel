@@ -44,6 +44,7 @@ class RecyclerViewPagingDataAdapter<T : Any, VH : RecyclerViewHolder<T>>(
     override fun getItemViewType(
         position: Int
     ) = recyclerViewHolderManager.getItemViewType(
+        position,
         checkNotNull(getItem(position))
     )
 

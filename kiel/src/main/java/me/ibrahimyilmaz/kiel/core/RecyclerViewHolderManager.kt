@@ -27,4 +27,8 @@ class RecyclerViewHolderManager<T : Any, VH : RecyclerViewHolder<T>>(
 
     @LayoutRes
     fun getItemViewType(item: T): Int = renderer.getItemViewType(item)
+
+    @LayoutRes
+    fun getItemViewType(position: Int, item: T): Int =
+        renderer.getItemViewType(position, item)
 }

@@ -44,7 +44,7 @@ class RecyclerViewAdapter<T : Any, VH : RecyclerViewHolder<T>>(
 
     override fun getItemViewType(
         position: Int
-    ) = recyclerViewHolderManager.getItemViewType(getItem(position))
+    ) = recyclerViewHolderManager.getItemViewType(position, getItem(position))
 
     companion object {
 

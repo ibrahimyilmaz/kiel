@@ -93,6 +93,42 @@ You may register different `ViewHolder`s to your adapters.
                     }
                 )
 ```
+#### View Types with Conditions:
+
+Sometimes the same item type needs different layouts depending on its position or on the item itself. Pass a `condition` to `register` to select the view type. The condition receives the position and the item, and it is evaluated from `getItemViewType(position)`.
+
+For example, a `Head` layout on odd positions and a `Sub` layout on even positions for the same item type:
+
+```kt
+val recyclerViewAdapter = adapterOf<Message> {
+                register(
+                    layoutResource = R.layout.adapter_message_head_item,
+                    viewHolder = ::HeadMessageViewHolder,
+                    condition = { position, _ -> position % 2 == 1 },
+                    onBindViewHolder = { vh, _, it ->
+                        vh.messageText.text = it.text
+                    }
+                )
+
+                register(
+                    layoutResource = R.layout.adapter_message_sub_item,
+                    viewHolder = ::SubMessageViewHolder,
+                    condition = { position, _ -> position % 2 == 0 },
+                    onBindViewHolder = { vh, _, it ->
+                        vh.messageText.text = it.text
+                    }
+                )
+     }
+
+recyclerView.adapter = recyclerViewAdapter
+```
+
+The condition can also inspect the item, for example `condition = { _, item -> item.isHead }`.
+
+Conditions registered for the same item type are evaluated in registration order and the first match wins. A registration without a condition matches any position, so place it last when you use it as a fallback. If no condition matches an item at a position, Kiel throws an error instead of guessing a view type. Each conditional registration needs its own layout resource, because Kiel uses the layout resource as the view type. The `onBindViewHolder` (and payload) listener of the matched registration is the one that runs, so each layout can bind the same item type in its own way.
+
+The same `condition` argument works with `pagingDataAdapterOf`.
+
 #### Handling Events:
 
 As `ViewHolder` instance is accessible in:
