@@ -74,4 +74,17 @@ class RecyclerViewHolderManagerTest {
         // THEN
         verify(renderer).getItemViewType(item)
     }
+
+    @Test
+    fun `Should return viewType for the given position and item`() {
+        // GIVEN
+        val position = 1
+        val item = mock<Any>()
+
+        // WHEN
+        viewHolderManager.getItemViewType(position, item)
+
+        // THEN
+        verify(renderer).getItemViewType(position, item)
+    }
 }

@@ -8,11 +8,45 @@ class RecyclerViewHolderRenderer<T : Any, VH : RecyclerViewHolder<T>>(
     private val bindViewHolderListeners:
         SimpleArrayMap<Class<*>, OnBindViewHolder<T, RecyclerViewHolder<T>>>,
     private val viewHolderBoundWithPayloadListeners:
-        SimpleArrayMap<Class<*>, OnBindViewHolderWithPayload<T, RecyclerViewHolder<T>>>
+        SimpleArrayMap<Class<*>, OnBindViewHolderWithPayload<T, RecyclerViewHolder<T>>>,
+    private val viewTypeConditions:
+        SimpleArrayMap<Class<*>, MutableList<Pair<Int, ViewTypeCondition<T>?>>> =
+            SimpleArrayMap(),
+    private val bindViewHolderListenersByViewType:
+        SimpleArrayMap<Int, OnBindViewHolder<T, RecyclerViewHolder<T>>> =
+            SimpleArrayMap(),
+    private val viewHolderBoundWithPayloadListenersByViewType:
+        SimpleArrayMap<Int, OnBindViewHolderWithPayload<T, RecyclerViewHolder<T>>> =
+            SimpleArrayMap()
 ) {
 
-    fun getItemViewType(t: T) = checkNotNull(itemTypes[t.javaClass]) {
-        "Item Type is not defined for ${t.javaClass.name}"
+    fun getItemViewType(t: T): Int {
+        val conditions = viewTypeConditions[t.javaClass]
+        if (!conditions.isNullOrEmpty()) {
+            val unconditionalViewType = conditions
+                .firstOrNull { (_, condition) -> condition == null }
+                ?.first
+            return checkNotNull(unconditionalViewType) {
+                "Item Type is not defined for ${t.javaClass.name}"
+            }
+        }
+        return checkNotNull(itemTypes[t.javaClass]) {
+            "Item Type is not defined for ${t.javaClass.name}"
+        }
+    }
+
+    fun getItemViewType(position: Int, item: T): Int {
+        val conditions = viewTypeConditions[item.javaClass]
+        if (conditions.isNullOrEmpty()) {
+            return getItemViewType(item)
+        }
+        val matchedViewType = conditions
+            .firstOrNull { (_, condition) -> condition?.invoke(position, item) ?: true }
+            ?.first
+        return checkNotNull(matchedViewType) {
+            "Item Type is not defined for ${item.javaClass.name} at position $position: " +
+                "no registered view type condition matched"
+        }
     }
 
     fun renderViewHolder(
@@ -20,7 +54,7 @@ class RecyclerViewHolderRenderer<T : Any, VH : RecyclerViewHolder<T>>(
         position: Int,
         item: T
     ) = holder.bind(position, item).also {
-        bindViewHolderListeners[item.javaClass]?.invoke(holder, position, item)
+        onBindViewHolderListener(position, item)?.invoke(holder, position, item)
     }
 
     fun renderViewHolder(
@@ -33,7 +67,7 @@ class RecyclerViewHolderRenderer<T : Any, VH : RecyclerViewHolder<T>>(
             renderViewHolder(holder, position, item)
         } else {
             holder.bind(position, item, payloads).also {
-                viewHolderBoundWithPayloadListeners[item.javaClass]?.invoke(
+                onBindViewHolderWithPayloadListener(position, item)?.invoke(
                     holder,
                     position,
                     item,
@@ -41,5 +75,25 @@ class RecyclerViewHolderRenderer<T : Any, VH : RecyclerViewHolder<T>>(
                 )
             }
         }
+    }
+
+    private fun onBindViewHolderListener(
+        position: Int,
+        item: T
+    ): OnBindViewHolder<T, RecyclerViewHolder<T>>? {
+        if (viewTypeConditions[item.javaClass].isNullOrEmpty()) {
+            return bindViewHolderListeners[item.javaClass]
+        }
+        return bindViewHolderListenersByViewType[getItemViewType(position, item)]
+    }
+
+    private fun onBindViewHolderWithPayloadListener(
+        position: Int,
+        item: T
+    ): OnBindViewHolderWithPayload<T, RecyclerViewHolder<T>>? {
+        if (viewTypeConditions[item.javaClass].isNullOrEmpty()) {
+            return viewHolderBoundWithPayloadListeners[item.javaClass]
+        }
+        return viewHolderBoundWithPayloadListenersByViewType[getItemViewType(position, item)]
     }
 }
